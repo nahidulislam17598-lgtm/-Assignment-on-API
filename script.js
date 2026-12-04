@@ -25,6 +25,34 @@ const cardsGrid = document.getElementById("cardsGrid");
 
 const hamburgerBtn = document.getElementById("hamburgerBtn");
 const navLinks = document.getElementById("navLinks");
+const themeToggle = document.getElementById("themeToggle");
+const themeIcon = document.getElementById("themeIcon");
+
+const THEME_STORAGE_KEY = "country-explorer-theme";
+
+/**
+ * Apply light or dark theme and update toggle button UI.
+ * @param {"light" | "dark"} theme
+ */
+function applyTheme(theme) {
+  const isDark = theme === "dark";
+  document.documentElement.setAttribute("data-theme", theme);
+  themeIcon.textContent = isDark ? "☀️" : "🌙";
+  themeToggle.setAttribute("aria-label", isDark ? "Switch to light mode" : "Switch to dark mode");
+  themeToggle.setAttribute("title", isDark ? "Switch to light mode" : "Switch to dark mode");
+}
+
+// Initialize theme from localStorage or OS preference
+const savedTheme = localStorage.getItem(THEME_STORAGE_KEY);
+const prefersDark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+applyTheme(savedTheme || (prefersDark ? "dark" : "light"));
+
+themeToggle.addEventListener("click", () => {
+  const current = document.documentElement.getAttribute("data-theme") === "dark" ? "dark" : "light";
+  const next = current === "dark" ? "light" : "dark";
+  applyTheme(next);
+  localStorage.setItem(THEME_STORAGE_KEY, next);
+});
 
 // Weather Modal DOM Elements
 const OPEN_METEO_BASE = "https://api.open-meteo.com/v1/forecast";

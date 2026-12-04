@@ -3,9 +3,7 @@
  * Uses REST Countries API and Open-Meteo API with vanilla JavaScript (async/await).
  */
 
-const REST_COUNTRIES_BASE = "https://restcountries.com/v3.1/name";
-const COUNTRY_FIELDS =
-  "name,flags,population,capital,capitalInfo,region,subregion,area,currencies,languages,timezones,cca2,latlng";
+const COUNTRIES_API_BASE = "https://countries.dev/name";
 
 // DOM Elements
 const searchForm = document.getElementById("searchForm");
@@ -119,12 +117,21 @@ function showError(title, message, icon = "⚠️") {
 }
 
 /**
- * Format currencies object into a readable string.
- * @param {Record<string, {name: string, symbol?: string}> | undefined} currencies
+ * Format currencies (supports both array from countries.dev and object from v3.1).
+ * @param {Array<{code?: string, name: string, symbol?: string}> | Record<string, {name: string, symbol?: string}> | undefined} currencies
  * @returns {string}
  */
 function formatCurrencies(currencies) {
-  if (!currencies || Object.keys(currencies).length === 0) {
+  if (!currencies) {
+    return "N/A";
+  }
+  if (Array.isArray(currencies)) {
+    if (currencies.length === 0) return "N/A";
+    return currencies
+      .map((info) => (info.symbol ? `${info.name} (${info.symbol})` : `${info.name} (${info.code || ""})`))
+      .join(", ");
+  }
+  if (Object.keys(currencies).length === 0) {
     return "N/A";
   }
   return Object.entries(currencies)
@@ -133,12 +140,18 @@ function formatCurrencies(currencies) {
 }
 
 /**
- * Format languages object into a comma-separated string.
- * @param {Record<string, string> | undefined} languages
+ * Format languages (supports both array from countries.dev and object from v3.1).
+ * @param {Array<{name: string}> | Record<string, string> | undefined} languages
  * @returns {string}
  */
 function formatLanguages(languages) {
-  if (!languages || Object.keys(languages).length === 0) {
+  if (!languages) {
+    return "N/A";
+  }
+  if (Array.isArray(languages)) {
+    return languages.length > 0 ? languages.map((l) => l.name).filter(Boolean).join(", ") : "N/A";
+  }
+  if (Object.keys(languages).length === 0) {
     return "N/A";
   }
   return Object.values(languages).join(", ");
@@ -181,12 +194,15 @@ function renderCountries(countries, query) {
   resultsCount.textContent = `${countries.length} ${countries.length === 1 ? "country" : "countries"}`;
 
   countries.forEach((country) => {
-    const name = country.name?.common || "Unknown Country";
+    const name = typeof country.name === "string"
+      ? country.name
+      : country.name?.common || "Unknown Country";
     const flagUrl = country.flags?.svg || country.flags?.png || "";
     const flagAlt = country.flags?.alt || `Flag of ${name}`;
-    const capital = Array.isArray(country.capital) && country.capital.length > 0
-      ? country.capital[0]
-      : "N/A";
+    const capital = Array.isArray(country.capital)
+      ? country.capital[0] || "N/A"
+      : country.capital || "N/A";
+    const code = country.cca2 || country.alpha2Code || "--";
     const regionText = country.subregion
       ? `${country.region || "N/A"} / ${country.subregion}`
       : country.region || "N/A";
@@ -210,7 +226,7 @@ function renderCountries(countries, query) {
       <div class="card-body">
         <div class="card-title-row">
           <h3 class="card-country-name">${escapeHTML(name)}</h3>
-          <span class="card-code">${escapeHTML(country.cca2 || "--")}</span>
+          <span class="card-code">${escapeHTML(code)}</span>
         </div>
         <ul class="card-details">
           <li class="card-detail-item">
@@ -275,7 +291,7 @@ async function searchCountries(rawQuery) {
   setUIState("loading");
 
   try {
-    const url = `${REST_COUNTRIES_BASE}/${encodeURIComponent(query)}?fields=${COUNTRY_FIELDS}`;
+    const url = `${COUNTRIES_API_BASE}/${encodeURIComponent(query)}`;
     const response = await fetch(url);
 
     if (response.status === 404) {
@@ -423,10 +439,12 @@ function closeWeatherModal() {
  * @param {object} country
  */
 async function openWeatherModal(country) {
-  const countryName = country.name?.common || "Unknown Country";
-  const capital = Array.isArray(country.capital) && country.capital.length > 0
-    ? country.capital[0]
-    : null;
+  const countryName = typeof country.name === "string"
+    ? country.name
+    : country.name?.common || "Unknown Country";
+  const capital = Array.isArray(country.capital)
+    ? country.capital[0] || null
+    : country.capital || null;
 
   modalTitle.textContent = capital ? `${capital}, ${countryName}` : countryName;
   modalSubtitle.textContent = capital ? "Capital City Weather" : "Country Weather";

@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Country Explorer — MIS455 API Assignment</title>
+  <meta name="description" content="Explore countries around the world with live country facts and real-time capital weather data." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <!-- Sticky Navigation Bar -->
+  <header class="navbar" id="top">
+    <div class="container navbar-inner">
+      <a href="#home" class="brand" aria-label="Country Explorer Home">
+        <span class="brand-icon" aria-hidden="true">🌍</span>
+        <span class="brand-text">Country Explorer</span>
+      </a>
+
+      <nav class="nav-links" id="navLinks" aria-label="Primary Navigation">
+        <a href="#home" class="nav-link">Home</a>
+        <a href="#search-section" class="nav-link">Search</a>
+        <a href="#about" class="nav-link">About</a>
+      </nav>
+
+      <div class="nav-actions">
+        <button
+          type="button"
+          class="theme-toggle"
+          id="themeToggle"
+          aria-label="Toggle dark mode"
+          title="Toggle dark mode"
+        >
+          <span class="theme-icon" id="themeIcon" aria-hidden="true">🌙</span>
+        </button>
+
+        <button
+          type="button"
+          class="hamburger"
+          id="hamburgerBtn"
+          aria-label="Toggle navigation menu"
+          aria-expanded="false"
+          aria-controls="navLinks"
+        >
+          <span class="hamburger-line"></span>
+          <span class="hamburger-line"></span>
+          <span class="hamburger-line"></span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <!-- Hero Section with Search -->
+    <section class="hero" id="home">
+      <div class="container hero-content">
+        <span class="hero-badge">MIS455 • Web API Explorer</span>
+        <h1 class="hero-title">Discover Countries &amp; Live Weather</h1>
+        <p class="hero-subtitle">
+          Search any country to view key demographic facts, currencies, languages, and real-time weather in its capital city.
+        </p>
+
+        <form class="search-form" id="searchForm" role="search">
+          <div class="search-input-wrapper" id="search-section">
+            <span class="search-icon" aria-hidden="true">🔍</span>
+            <input
+              type="search"
+              id="searchInput"
+              class="search-input"
+              placeholder="Search for a country (e.g., Bangladesh, Japan, Brazil)..."
+              aria-label="Country name"
+              autocomplete="off"
+            />
+          </div>
+          <button type="submit" class="btn btn-primary search-btn" id="searchBtn">
+            Search
+          </button>
+        </form>
+
+        <!-- Quick-Search Chips -->
+        <div class="quick-chips" aria-label="Quick search suggestions">
+          <span class="chips-label">Try:</span>
+          <button type="button" class="chip" data-country="Bangladesh">🇧🇩 Bangladesh</button>
+          <button type="button" class="chip" data-country="Japan">🇯🇵 Japan</button>
+          <button type="button" class="chip" data-country="Brazil">🇧🇷 Brazil</button>
+          <button type="button" class="chip" data-country="Canada">🇨🇦 Canada</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Results Section -->
+    <section class="results-section container" aria-live="polite">
+      <!-- Status / Count Bar -->
+      <div class="results-header hidden" id="resultsHeader">
+        <h2 class="results-title" id="resultsTitle">Search Results</h2>
+        <span class="results-count" id="resultsCount"></span>
+      </div>
+
+      <!-- Empty State (before first search) -->
+      <div class="state-box empty-state" id="emptyState">
+        <div class="state-icon" aria-hidden="true">🗺️</div>
+        <h3>Ready to Explore the World</h3>
+        <p>
+          Enter a country name above or click one of the quick-search chips to get started.
+        </p>
+      </div>
+
+      <!-- Error State -->
+      <div class="state-box error-state hidden" id="errorState" role="alert">
+        <div class="state-icon" id="errorIcon" aria-hidden="true">⚠️</div>
+        <h3 id="errorTitle">Country Not Found</h3>
+        <p id="errorMessage">We couldn't find any country matching your search. Please check the spelling and try again.</p>
+      </div>
+
+      <!-- Loading Skeletons -->
+      <div class="cards-grid hidden" id="skeletonGrid" aria-hidden="true">
+        <div class="skeleton-card">
+          <div class="skeleton-flag"></div>
+          <div class="skeleton-body">
+            <div class="skeleton-line title"></div>
+            <div class="skeleton-line"></div>
+            <div class="skeleton-line"></div>
+            <div class="skeleton-line short"></div>
+          </div>
+        </div>
+        <div class="skeleton-card">
+          <div class="skeleton-flag"></div>
+          <div class="skeleton-body">
+            <div class="skeleton-line title"></div>
+            <div class="skeleton-line"></div>
+            <div class="skeleton-line"></div>
+            <div class="skeleton-line short"></div>
+          </div>
+        </div>
+        <div class="skeleton-card">
+          <div class="skeleton-flag"></div>
+          <div class="skeleton-body">
+            <div class="skeleton-line title"></div>
+            <div class="skeleton-line"></div>
+            <div class="skeleton-line"></div>
+            <div class="skeleton-line short"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Country Cards Grid -->
+      <div class="cards-grid hidden" id="cardsGrid"></div>
+    </section>
+
+    <!-- About Section -->
+    <section class="about-section container" id="about">
+      <div class="about-card">
+        <h2>About Country Explorer</h2>
+        <p>
+          Built as part of the <strong>MIS455</strong> Web Development &amp; API Integration assignment, Country Explorer combines two public REST APIs using pure HTML, CSS, and vanilla JavaScript—no frameworks, no build tools, and no API keys required.
+        </p>
+        <div class="about-features">
+          <div class="about-item">
+            <span class="about-emoji" aria-hidden="true">🌐</span>
+            <div>
+              <h4>REST Countries API</h4>
+              <p>Provides flags, capitals, population, area, currencies, languages, and timezones.</p>
+            </div>
+          </div>
+          <div class="about-item">
+            <span class="about-emoji" aria-hidden="true">⛅</span>
+            <div>
+              <h4>Open-Meteo API</h4>
+              <p>Delivers live capital-city weather, wind, pressure, precipitation, and daily forecasts.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Footer -->
+  <footer class="footer">
+    <div class="container footer-inner">
+      <div class="footer-info">
+        <p class="footer-copy">&copy; 2026 Country Explorer. All rights reserved.</p>
+        <p class="footer-meta">
+          Data: <a href="https://restcountries.com/" target="_blank" rel="noopener noreferrer">REST Countries</a> &amp;
+          <a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer">Open-Meteo</a>
+        </p>
+      </div>
+      <div class="footer-author">
+        <p>Created by <strong>Md. Nahidul Islam</strong> • Course: <strong>MIS455</strong></p>
+        <a
+          href="https://github.com/nahidulislam17598-lgtm/-Assignment-on-API"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="footer-github"
+        >
+          GitHub Repository ↗
+        </a>
+      </div>
+    </div>
+  </footer>
+
+  <script src="script.js"></script>
+</body>
+</html>

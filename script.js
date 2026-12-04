@@ -26,6 +26,29 @@ const cardsGrid = document.getElementById("cardsGrid");
 const hamburgerBtn = document.getElementById("hamburgerBtn");
 const navLinks = document.getElementById("navLinks");
 
+// Weather Modal DOM Elements
+const OPEN_METEO_BASE = "https://api.open-meteo.com/v1/forecast";
+const weatherModal = document.getElementById("weatherModal");
+const modalCloseBtn = document.getElementById("modalCloseBtn");
+const modalFlag = document.getElementById("modalFlag");
+const modalTitle = document.getElementById("modalTitle");
+const modalSubtitle = document.getElementById("modalSubtitle");
+const modalLoading = document.getElementById("modalLoading");
+const modalError = document.getElementById("modalError");
+const modalErrorMsg = document.getElementById("modalErrorMsg");
+const modalWeather = document.getElementById("modalWeather");
+
+const weatherEmoji = document.getElementById("weatherEmoji");
+const weatherTemp = document.getElementById("weatherTemp");
+const weatherDesc = document.getElementById("weatherDesc");
+const weatherFeels = document.getElementById("weatherFeels");
+const weatherHumidity = document.getElementById("weatherHumidity");
+const weatherWind = document.getElementById("weatherWind");
+const weatherPressure = document.getElementById("weatherPressure");
+const weatherPrecip = document.getElementById("weatherPrecip");
+const weatherMinMax = document.getElementById("weatherMinMax");
+const weatherSun = document.getElementById("weatherSun");
+
 /**
  * Toggle mobile navigation menu.
  */
@@ -278,3 +301,205 @@ quickChips.forEach((chip) => {
 
 // Initialize empty state on page load
 setUIState("empty");
+
+/* ==========================================================================
+   Weather Details Modal & Open-Meteo Integration
+   ========================================================================== */
+
+/**
+ * Map WMO weather code to a human-readable description and emoji.
+ * @param {number} code
+ * @returns {{ text: string, emoji: string }}
+ */
+function mapWmoWeatherCode(code) {
+  const wmoMap = {
+    0: { text: "Clear sky", emoji: "☀️" },
+    1: { text: "Mainly clear", emoji: "🌤️" },
+    2: { text: "Partly cloudy", emoji: "⛅" },
+    3: { text: "Overcast", emoji: "☁️" },
+    45: { text: "Fog", emoji: "🌫️" },
+    48: { text: "Depositing rime fog", emoji: "🌫️" },
+    51: { text: "Light drizzle", emoji: "🌦️" },
+    53: { text: "Moderate drizzle", emoji: "🌦️" },
+    55: { text: "Dense drizzle", emoji: "🌧️" },
+    56: { text: "Light freezing drizzle", emoji: "🌧️" },
+    57: { text: "Dense freezing drizzle", emoji: "🌧️" },
+    61: { text: "Slight rain", emoji: "🌦️" },
+    63: { text: "Moderate rain", emoji: "🌧️" },
+    65: { text: "Heavy rain", emoji: "🌧️" },
+    66: { text: "Light freezing rain", emoji: "🌨️" },
+    67: { text: "Heavy freezing rain", emoji: "🌨️" },
+    71: { text: "Slight snowfall", emoji: "❄️" },
+    73: { text: "Moderate snowfall", emoji: "❄️" },
+    75: { text: "Heavy snowfall", emoji: "❄️" },
+    77: { text: "Snow grains", emoji: "❄️" },
+    80: { text: "Slight rain showers", emoji: "🌦️" },
+    81: { text: "Moderate rain showers", emoji: "🌧️" },
+    82: { text: "Violent rain showers", emoji: "⛈️" },
+    85: { text: "Slight snow showers", emoji: "🌨️" },
+    86: { text: "Heavy snow showers", emoji: "🌨️" },
+    95: { text: "Thunderstorm", emoji: "⛈️" },
+    96: { text: "Thunderstorm with slight hail", emoji: "⛈️" },
+    99: { text: "Thunderstorm with heavy hail", emoji: "⛈️" },
+  };
+  return wmoMap[code] || { text: "Unknown weather", emoji: "🌡️" };
+}
+
+/**
+ * Convert wind direction in degrees to a 16-point compass label.
+ * @param {number} degrees
+ * @returns {string}
+ */
+function formatWindDirection(degrees) {
+  if (typeof degrees !== "number" || Number.isNaN(degrees)) {
+    return "--";
+  }
+  const directions = ["N", "NNE", "NE", "ENE", "E", "ESE", "SE", "SSE", "S", "SSW", "SW", "WSW", "W", "WNW", "NW", "NNW"];
+  const index = Math.round(((degrees % 360) / 22.5)) % 16;
+  return `${directions[index]} (${Math.round(degrees)}°)`;
+}
+
+/**
+ * Format an ISO datetime string (e.g., sunrise/sunset) into HH:MM.
+ * @param {string | undefined} isoString
+ * @returns {string}
+ */
+function formatSunTime(isoString) {
+  if (!isoString || !isoString.includes("T")) {
+    return "--:--";
+  }
+  return isoString.split("T")[1].slice(0, 5);
+}
+
+/**
+ * Switch modal internal state between loading, error, and content.
+ * @param {"loading" | "error" | "weather"} state
+ */
+function setModalState(state) {
+  modalLoading.classList.toggle("hidden", state !== "loading");
+  modalError.classList.toggle("hidden", state !== "error");
+  modalWeather.classList.toggle("hidden", state !== "weather");
+}
+
+/**
+ * Close the weather modal and restore page scroll.
+ */
+function closeWeatherModal() {
+  weatherModal.classList.add("hidden");
+  document.body.style.overflow = "";
+}
+
+/**
+ * Open the weather modal for a country and fetch live Open-Meteo data.
+ * Uses capitalInfo.latlng first, falling back to country.latlng.
+ * @param {object} country
+ */
+async function openWeatherModal(country) {
+  const countryName = country.name?.common || "Unknown Country";
+  const capital = Array.isArray(country.capital) && country.capital.length > 0
+    ? country.capital[0]
+    : null;
+
+  modalTitle.textContent = capital ? `${capital}, ${countryName}` : countryName;
+  modalSubtitle.textContent = capital ? "Capital City Weather" : "Country Weather";
+
+  const flagUrl = country.flags?.svg || country.flags?.png || "";
+  if (flagUrl) {
+    modalFlag.src = flagUrl;
+    modalFlag.alt = `Flag of ${countryName}`;
+    modalFlag.classList.remove("hidden");
+  } else {
+    modalFlag.classList.add("hidden");
+  }
+
+  weatherModal.classList.remove("hidden");
+  document.body.style.overflow = "hidden";
+  setModalState("loading");
+
+  // Resolve coordinates: prefer capitalInfo.latlng, fallback to country.latlng
+  const hasCapitalCoords =
+    Array.isArray(country.capitalInfo?.latlng) && country.capitalInfo.latlng.length === 2;
+  const hasCountryCoords =
+    Array.isArray(country.latlng) && country.latlng.length === 2;
+
+  const coords = hasCapitalCoords
+    ? country.capitalInfo.latlng
+    : hasCountryCoords
+      ? country.latlng
+      : null;
+
+  if (!coords) {
+    modalErrorMsg.textContent = `Coordinates are unavailable for ${countryName}.`;
+    setModalState("error");
+    return;
+  }
+
+  const [lat, lng] = coords;
+
+  try {
+    const params = new URLSearchParams({
+      latitude: lat,
+      longitude: lng,
+      current:
+        "temperature_2m,relative_humidity_2m,apparent_temperature,precipitation,weather_code,wind_speed_10m,wind_direction_10m,pressure_msl",
+      daily: "temperature_2m_max,temperature_2m_min,sunrise,sunset",
+      timezone: "auto",
+    });
+
+    const response = await fetch(`${OPEN_METEO_BASE}?${params.toString()}`);
+    if (!response.ok) {
+      throw new Error(`Weather API error: ${response.status}`);
+    }
+
+    const weather = await response.json();
+    if (!weather.current || !weather.daily) {
+      throw new Error("Incomplete weather data returned.");
+    }
+
+    const current = weather.current;
+    const daily = weather.daily;
+    const { text, emoji } = mapWmoWeatherCode(current.weather_code);
+
+    weatherEmoji.textContent = emoji;
+    weatherTemp.textContent = `${Math.round(current.temperature_2m)}°C`;
+    weatherDesc.textContent = text;
+    weatherFeels.textContent = `Feels like ${Math.round(current.apparent_temperature)}°C`;
+
+    weatherHumidity.textContent = `${current.relative_humidity_2m}%`;
+    weatherWind.textContent = `${current.wind_speed_10m} km/h • ${formatWindDirection(current.wind_direction_10m)}`;
+    weatherPressure.textContent = `${current.pressure_msl} hPa`;
+    weatherPrecip.textContent = `${current.precipitation} mm`;
+
+    const minTemp = Array.isArray(daily.temperature_2m_min) ? Math.round(daily.temperature_2m_min[0]) : "--";
+    const maxTemp = Array.isArray(daily.temperature_2m_max) ? Math.round(daily.temperature_2m_max[0]) : "--";
+    weatherMinMax.textContent = `${minTemp}°C / ${maxTemp}°C`;
+
+    const sunrise = formatSunTime(daily.sunrise?.[0]);
+    const sunset = formatSunTime(daily.sunset?.[0]);
+    weatherSun.textContent = `${sunrise} / ${sunset}`;
+
+    setModalState("weather");
+  } catch (error) {
+    console.error("Weather fetch failed:", error);
+    modalErrorMsg.textContent =
+      "Weather data is currently unavailable for this location. Please try again later.";
+    setModalState("error");
+  }
+}
+
+// Close modal on close button click
+modalCloseBtn.addEventListener("click", closeWeatherModal);
+
+// Close modal on outside (overlay) click
+weatherModal.addEventListener("click", (event) => {
+  if (event.target === weatherModal) {
+    closeWeatherModal();
+  }
+});
+
+// Close modal on Escape key press
+document.addEventListener("keydown", (event) => {
+  if (event.key === "Escape" && !weatherModal.classList.contains("hidden")) {
+    closeWeatherModal();
+  }
+});

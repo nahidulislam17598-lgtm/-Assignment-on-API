@@ -200,6 +200,89 @@
     </div>
   </footer>
 
+  <!-- Weather Details Modal -->
+  <div
+    class="modal-overlay hidden"
+    id="weatherModal"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="modalTitle"
+  >
+    <div class="modal-dialog" id="modalDialog">
+      <div class="modal-header">
+        <div class="modal-title-group">
+          <img class="modal-flag hidden" id="modalFlag" src="" alt="" />
+          <div>
+            <h2 class="modal-title" id="modalTitle">Weather Details</h2>
+            <p class="modal-subtitle" id="modalSubtitle"></p>
+          </div>
+        </div>
+        <button
+          type="button"
+          class="modal-close"
+          id="modalCloseBtn"
+          aria-label="Close weather modal"
+        >
+          &times;
+        </button>
+      </div>
+
+      <div class="modal-body">
+        <!-- Loading Spinner -->
+        <div class="modal-loading hidden" id="modalLoading">
+          <div class="spinner" aria-hidden="true"></div>
+          <p>Fetching live weather data...</p>
+        </div>
+
+        <!-- Weather Error -->
+        <div class="modal-error hidden" id="modalError" role="alert">
+          <span class="modal-error-icon" aria-hidden="true">🌩️</span>
+          <h3>Weather Unavailable</h3>
+          <p id="modalErrorMsg">Unable to retrieve weather information for this location right now.</p>
+        </div>
+
+        <!-- Weather Content -->
+        <div class="modal-weather hidden" id="modalWeather">
+          <div class="weather-hero">
+            <div class="weather-main-icon" id="weatherEmoji" aria-hidden="true">☀️</div>
+            <div class="weather-main-info">
+              <div class="weather-temp" id="weatherTemp">--°C</div>
+              <div class="weather-desc" id="weatherDesc">--</div>
+              <div class="weather-feels" id="weatherFeels">Feels like --°C</div>
+            </div>
+          </div>
+
+          <div class="weather-grid">
+            <div class="weather-stat">
+              <span class="stat-label">💧 Humidity</span>
+              <span class="stat-value" id="weatherHumidity">--</span>
+            </div>
+            <div class="weather-stat">
+              <span class="stat-label">💨 Wind</span>
+              <span class="stat-value" id="weatherWind">--</span>
+            </div>
+            <div class="weather-stat">
+              <span class="stat-label">🌡️ Pressure</span>
+              <span class="stat-value" id="weatherPressure">--</span>
+            </div>
+            <div class="weather-stat">
+              <span class="stat-label">🌧️ Precipitation</span>
+              <span class="stat-value" id="weatherPrecip">--</span>
+            </div>
+            <div class="weather-stat">
+              <span class="stat-label">🔽 Today's Min / Max</span>
+              <span class="stat-value" id="weatherMinMax">--</span>
+            </div>
+            <div class="weather-stat">
+              <span class="stat-label">🌅 Sunrise / Sunset</span>
+              <span class="stat-value" id="weatherSun">--</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <script src="script.js"></script>
 </body>
 </html>
